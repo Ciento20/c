@@ -223,7 +223,7 @@ function parseEra(text,base){
   return{head:'#EXTM3U',entries}}
 const EC_KEY='k51qzi5uqu5dh5qej4b9wlcr5i6vhc7rcfkekhrxqek5c9lk6gdaiik820fecs';
 const m3uName=n=>String(n||'').replace(/["\r\n]/g,' ').replace(/\s+/g,' ').trim();
-function elcanoToM3U(json){let d;try{d=JSON.parse(json)}catch(e){return''}
+function elcanoToM3U(json){if(String(json).includes('#EXTINF'))return asToM3U(json);let d;try{d=JSON.parse(json)}catch(e){return''}
   return '#EXTM3U\n'+(d.hashes||[]).filter(i=>i&&i.title&&i.hash&&HASH40.test(String(i.hash))).map(i=>{const n=m3uName(i.title);return n?`#EXTINF:-1 group-title="${n}",${n}\nacestream://${String(i.hash).trim().toLowerCase()}\n`:''}).join('')}
 function asToM3U(text){if(!String(text).includes('#EXTINF'))return text;const L=String(text).split(/\r?\n/);let out='#EXTM3U\n',seen=new Set();
   for(let i=0;i<L.length;i++){const l=L[i].trim();if(!l.startsWith('#EXTINF'))continue;
@@ -233,9 +233,15 @@ function asToM3U(text){if(!String(text).includes('#EXTINF'))return text;const L=
     out+=`#EXTINF:-1 group-title="${n}",${n}\nacestream://${id}\n`}
   return out}
 async function fetchElcano(sig,log,gw){
-  try{const r=await fetch(`https://tokyo.elcano-ipfs.workers.dev/${EC_KEY}/hashes.json`,{signal:sig});if(!r.ok)throw new Error('HTTP '+r.status);const t=await r.text();JSON.parse(t);log('✓ EC directo ('+t.length+' bytes)');return t}
-  catch(e){log('✕ EC directo: '+esc(e.message==='Failed to fetch'?'sin respuesta':e.message)+'. Pruebo pasarelas IPFS…')}
-  return fetchIpns(EC_KEY,'/hashes.json',sig,log,gw)}
+  const urls=[`https://ipfs.bytokyo.dpdns.org/${EC_KEY}/hashes_acestream.m3u`,`https://tokyo.elcano-ipfs.workers.dev/${EC_KEY}/hashes.json`];
+  for(const u of urls){
+    try{const r=await fetch(u,{signal:sig});if(!r.ok)throw new Error('HTTP '+r.status);const t=await r.text();
+      if(!isValidEra(t)){JSON.parse(t)}
+      log('✓ EC directo ('+t.length+' bytes)');return t}
+    catch(e){log('✕ EC directo ('+esc(new URL(u).host)+'): '+esc(e.message==='Failed to fetch'?'sin respuesta':e.message))}
+  }
+  log('Pruebo pasarelas IPFS…');
+  return fetchIpns(EC_KEY,'/hashes_acestream.m3u',sig,log,gw)}
 async function fetchIpns(key,sub,sig,log,custom){
   if(!key)throw new Error('Falta el identificador IPNS.');if(!sub.startsWith('/'))sub='/'+sub;
   const hosts=['https://ipfs.io','https://dweb.link','https://w3s.link','https://gateway.pinata.cloud','https://4everland.io','https://nftstorage.link','https://gateway.lighthouse.storage','https://trustless-gateway.link','https://ipfs.filebase.io'];
