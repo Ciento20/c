@@ -221,7 +221,7 @@ function parseEra(text,base){
     const u=`${base}/ace/getstream?id=${id}`;
     entries.push({lines:[`#EXTINF:-1 group-title="${last}",${last}`,u],url:u})}
   return{head:'#EXTM3U',entries}}
-const EC_KEY='k51qzi5uqu5dh5qej4b9wlcr5i6vhc7rcfkekhrxqek5c9lk6gdaiik820fecs';
+const EC_KEY='k51qzi5uqu5di462t7j4vu4akwfhvtjhy88qbupktvoacqfqe9uforjvhyi4wr';
 const m3uName=n=>String(n||'').replace(/["\r\n]/g,' ').replace(/\s+/g,' ').trim();
 function elcanoToM3U(json){if(String(json).includes('#EXTINF'))return asToM3U(json);let d;try{d=JSON.parse(json)}catch(e){return''}
   return '#EXTM3U\n'+(d.hashes||[]).filter(i=>i&&i.title&&i.hash&&HASH40.test(String(i.hash))).map(i=>{const n=m3uName(i.title);return n?`#EXTINF:-1 group-title="${n}",${n}\nacestream://${String(i.hash).trim().toLowerCase()}\n`:''}).join('')}
